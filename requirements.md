@@ -24,6 +24,12 @@
 - Arabic UI uses RTL; English examples remain LTR.
 - Timer can be paused/reset; break reminder appears when the 25-minute focus period ends.
 
+## Appearance and resources
+- Provide Sage, Ocean, Lavender, and Sunrise color themes plus Compact, Comfort, and Manual layout modes.
+- Manual mode exposes text size, content width, and spacing controls; appearance preferences persist separately from learning progress.
+- Curate essential resources by skill and CEFR level, including grammar, listening, reading, writing, speaking, vocabulary, books, trusted video channels, and optional learning apps.
+- Link the British Council's EnglishScore app and web placement test with an accurate note about what each assesses; a learner's official result must come from that learner's own test.
+
 ## Delivery
 - Provide a separate PDF roadmap with the same curriculum sequence, level outcomes, reference books, verified YouTube/channel links, weekly rhythm, assessment and progress tools.
 - Keep the web project unpublished unless the user requests publication.

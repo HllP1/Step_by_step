@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowUpRight, Award, BookOpen, CalendarDays, Check, CheckCircle2, Copy,
   ChevronLeft, CircleHelp, Clock3, Flame, GraduationCap, Headphones, Home as HomeIcon,
-  Lightbulb, ListChecks, Pause, Play, RotateCcw, Sparkles, Target, Timer, Trophy,
+  Lightbulb, ListChecks, Pause, Play, RotateCcw, SlidersHorizontal, Sparkles, Target, Timer, Trophy,
   Volume2, X,
 } from "lucide-react";
 import { course, levelInfo, placementQuestions, type CourseUnit, type LevelId } from "../data/course";
@@ -14,7 +14,28 @@ type SavedState = {
   currentLevel: LevelId; placementDone: boolean; placementScore: number | null;
   dayMinutes: Record<string, number>; version: number;
 };
+type ThemeId = "sage" | "ocean" | "lavender" | "sunrise";
+type DensityMode = "comfort" | "compact" | "manual";
+type AppearanceSettings = { theme: ThemeId; density: DensityMode; textScale: number; contentWidth: number; spacing: number };
 const STORE_KEY = "english-step-progress-v1";
+const APPEARANCE_KEY = "english-step-appearance-v1";
+const DEFAULT_APPEARANCE: AppearanceSettings = { theme: "sage", density: "comfort", textScale: 1, contentWidth: 1160, spacing: 1 };
+function loadAppearance(): AppearanceSettings {
+  try {
+    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? "null") as Partial<AppearanceSettings> | null;
+    if (!value) return DEFAULT_APPEARANCE;
+    const themes: ThemeId[] = ["sage", "ocean", "lavender", "sunrise"];
+    const densities: DensityMode[] = ["comfort", "compact", "manual"];
+    const bounded = (n: unknown, fallback: number, min: number, max: number) => typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+    return {
+      theme: themes.includes(value.theme as ThemeId) ? value.theme as ThemeId : DEFAULT_APPEARANCE.theme,
+      density: densities.includes(value.density as DensityMode) ? value.density as DensityMode : DEFAULT_APPEARANCE.density,
+      textScale: bounded(value.textScale, 1, 0.9, 1.25),
+      contentWidth: bounded(value.contentWidth, 1160, 820, 1360),
+      spacing: bounded(value.spacing, 1, 0.75, 1.35),
+    };
+  } catch { return DEFAULT_APPEARANCE; }
+}
 const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -44,6 +65,8 @@ const youtubeSearch = "https://www.youtube.com/@bbclearningenglish";
 
 export default function Home() {
   const [saved, setSaved] = useState<SavedState>(loadState);
+  const [appearance, setAppearance] = useState<AppearanceSettings>(loadAppearance);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [lessonMode, setLessonMode] = useState<"lesson"|"review">("lesson");
@@ -58,6 +81,7 @@ export default function Home() {
   const [timerNotice, setTimerNotice] = useState("");
 
   useEffect(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch { /* storage may be disabled */ } }, [saved]);
+  useEffect(() => { try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch { /* storage may be disabled */ } }, [appearance]);
   useEffect(() => {
     if (!timerRunning) return;
     const interval = window.setInterval(() => {
@@ -136,7 +160,7 @@ export default function Home() {
   const timeLabel = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
 
   return (
-    <div className="app-shell" dir="rtl">
+    <div className="app-shell" dir="rtl" data-theme={appearance.theme} data-density={appearance.density} style={{"--layout-width": appearance.density === "manual" ? `${appearance.contentWidth}px` : "1160px", "--manual-space": appearance.density === "manual" ? appearance.spacing : appearance.density === "compact" ? 0.82 : 1, "--manual-text": appearance.textScale} as React.CSSProperties}>
       <header className="topbar">
         <button className="brand" onClick={() => {setTab("home");setActiveId(null);}} aria-label="العودة للرئيسية">
           <span className="brand-mark"><span>e</span><i /></span>
@@ -145,8 +169,10 @@ export default function Home() {
         <nav className="desktop-nav" aria-label="التنقل الرئيسي">
           {nav.map(item => <button key={item.id} className={tab===item.id && !activeUnit ? "nav-link active" : "nav-link"} onClick={() => {setActiveId(null);setTab(item.id);}}><item.icon size={17}/>{tabLabels[item.id]}</button>)}
         </nav>
+        <button className="settings-toggle" onClick={() => setAppearanceOpen(true)} aria-label="إعدادات شكل التطبيق"><SlidersHorizontal size={17}/><span>شكل التطبيق</span></button>
         <div className="top-stats"><span className="xp-pill"><Sparkles size={15}/>{saved.xp} XP</span><span className="streak-pill"><Flame size={16}/>{saved.streak} يوم</span></div>
       </header>
+      {appearanceOpen && <AppearancePanel appearance={appearance} onChange={changes => setAppearance(prev => ({...prev, ...changes}))} onClose={() => setAppearanceOpen(false)}/>}
 
       <main className="page-wrap">
         {placementOpen ? (
@@ -210,6 +236,30 @@ export default function Home() {
   );
 }
 
+function AppearancePanel({appearance,onChange,onClose}:{appearance:AppearanceSettings;onChange:(changes:Partial<AppearanceSettings>)=>void;onClose:()=>void}) {
+  const themes: {id:ThemeId;name:string;color:string}[] = [
+    {id:"sage",name:"نعناعي",color:"#2d7959"}, {id:"ocean",name:"بحري",color:"#367b96"},
+    {id:"lavender",name:"لافندر",color:"#7765a8"}, {id:"sunrise",name:"دافئ",color:"#b56e48"},
+  ];
+  const modes: {id:DensityMode;name:string;detail:string}[] = [
+    {id:"compact",name:"Compact",detail:"مساحات أقل ومحتوى أكثر"},
+    {id:"comfort",name:"Comfort",detail:"المريح للقراءة — الوضع الافتراضي"},
+    {id:"manual",name:"Manual",detail:"اضبط العرض والمسافات وحجم النص"},
+  ];
+  return <div className="appearance-backdrop" onClick={onClose}><section className="appearance-panel" role="dialog" aria-modal="true" aria-labelledby="appearance-title" onClick={event=>event.stopPropagation()}>
+    <div className="appearance-heading"><div><span className="eyebrow">تخصيص الواجهة</span><h2 id="appearance-title">اختاري الشكل اللي يريحك</h2></div><button className="icon-button" onClick={onClose} aria-label="إغلاق الإعدادات"><X size={18}/></button></div>
+    <div className="appearance-group"><b>ألوان الواجهة</b><div className="theme-choices">{themes.map(theme=><button key={theme.id} className={`theme-choice ${appearance.theme===theme.id?"selected":""}`} onClick={()=>onChange({theme:theme.id})} aria-pressed={appearance.theme===theme.id}><i style={{"--theme-swatch":theme.color} as React.CSSProperties}/>{theme.name}</button>)}</div></div>
+    <div className="appearance-group"><b>مساحة العرض</b><div className="density-choices">{modes.map(mode=><button key={mode.id} className={`density-choice ${appearance.density===mode.id?"selected":""}`} onClick={()=>onChange({density:mode.id})} aria-pressed={appearance.density===mode.id}><strong>{mode.name}</strong><small>{mode.detail}</small></button>)}</div></div>
+    {appearance.density==="manual"&&<div className="manual-controls">
+      <label>حجم النص <span>{Math.round(appearance.textScale*100)}%</span><input type="range" min="0.9" max="1.25" step="0.05" value={appearance.textScale} onChange={event=>onChange({textScale:Number(event.target.value)})}/></label>
+      <label>عرض المحتوى <span>{appearance.contentWidth}px</span><input type="range" min="820" max="1360" step="40" value={appearance.contentWidth} onChange={event=>onChange({contentWidth:Number(event.target.value)})}/></label>
+      <label>المسافات <span>{Math.round(appearance.spacing*100)}%</span><input type="range" min="0.75" max="1.35" step="0.1" value={appearance.spacing} onChange={event=>onChange({spacing:Number(event.target.value)})}/></label>
+    </div>}
+    <p className="appearance-note">اختيارات الشكل محفوظة على هذا الجهاز، ومش هتمسح تقدمك الدراسي.</p>
+    <button className="primary-button appearance-done" onClick={onClose}>تمام</button>
+  </section></div>;
+}
+
 function StatCard({icon,label,value,note,tone}:{icon:React.ReactNode;label:string;value:string;note:string;tone:string}) {
   return <article className={`stat-card ${tone}`}><div className="stat-icon">{icon}</div><span className="stat-label">{label}</span><strong>{value}</strong><small>{note}</small></article>;
 }
@@ -249,10 +299,15 @@ function ProgressPanel({saved,onReset}:{saved:SavedState;onReset:()=>void}) {
 
 function GuidePanel() {
   const refs=[
-    {title:"اختبار مستوى مجاني",detail:"جرّب اختبار British Council قبل ما تبدأ.",url:"https://learnenglish.britishcouncil.org/english-levels/online-english-level-test",tag:"تحديد مستوى"},
+    {title:"اختبار مستوى British Council على الويب",detail:"اختبار قصير يعطي مؤشرًا تقريبيًا في القواعد والمفردات وصياغة الجمل. يحتاج تسجيل دخول، وليس شهادة رسمية.",url:"https://learnenglish.britishcouncil.org/english-levels/online-english-level-test",tag:"اختبار · تقديري"},
+    {title:"British Council EnglishScore",detail:"تطبيق Android باختبار مجاني يقيس القواعد والمفردات والقراءة والاستماع؛ يحتاج كاميرا وميكروفون ويستغرق أقل من 40 دقيقة. يغطي تقريبًا A2–C1.",url:"https://play.google.com/store/apps/details?id=com.englishscore",tag:"تطبيق · A2–C1"},
     {title:"قواعد A1–A2",detail:"شرح وتمارين مجانية مرتبة للمستوى.",url:"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2",tag:"British Council"},
     {title:"قواعد B1–B2",detail:"قواعد المستوى المتوسط وفوق المتوسط.",url:"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2",tag:"British Council"},
     {title:"استماع حسب المستوى",detail:"اختار A1 أو A2 أو B1 أو B2 مع نصوص وتمارين.",url:"https://learnenglish.britishcouncil.org/free-resources/listening",tag:"British Council"},
+    {title:"قراءة حسب المستوى",detail:"نصوص وتمارين من A1 إلى B2 للتدريب على الفهم واستخراج المعلومات.",url:"https://learnenglish.britishcouncil.org/free-resources/reading",tag:"British Council · Reading"},
+    {title:"كتابة حسب المستوى",detail:"نماذج رسائل ونصوص، مع نصائح وتمارين من A1 إلى B2.",url:"https://learnenglish.britishcouncil.org/free-resources/writing",tag:"British Council · Writing"},
+    {title:"تحدث حسب المستوى",detail:"مواقف وجمل مفيدة وتمارين تواصل مرتبة من A1 إلى B2.",url:"https://learnenglish.britishcouncil.org/free-resources/speaking",tag:"British Council · Speaking"},
+    {title:"مفردات حسب المستوى",detail:"أنشطة مفردات A1–A2 وB1–B2، مع نطق وتهجئة وألعاب كلمات.",url:"https://learnenglish.britishcouncil.org/free-resources/vocabulary",tag:"British Council · Vocabulary"},
     {title:"BBC Easy English Conversations",detail:"محادثات قصيرة للمواقف اليومية، مناسبة للبداية.",url:"https://www.youtube.com/playlist?list=PLcetZ6gSk96-XmVQ1xpU3ziEtQvczLpJt",tag:"YouTube · A1–A2"},
     {title:"BBC 6 Minute English",detail:"استماع ومفردات لمتعلم متوسط؛ ابدأ بموضوع يهمك.",url:"https://www.youtube.com/@bbclearningenglish",tag:"YouTube · B1–B2"},
     {title:"ZAmericanEnglish: ترتيب الكورسات",detail:"قناة إبراهيم عادل فيها مسار من البداية، وفيديو يشرح ترتيب كورسات القناة. اعتبره مسارًا إضافيًا ولا تفترض أن كل درس مطابق حرفيًا لمستوى CEFR.",url:"https://www.youtube.com/watch?v=9cDYq1cun8o",tag:"YouTube · مكمل A1–B2"},

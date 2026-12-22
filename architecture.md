@@ -2,8 +2,8 @@
 
 ## Product architecture
 - React 19 + Vite + TypeScript frontend from the managed Web starter; static runtime, no server, database, app account, or direct external LLM API needed. Optional lesson-specific prompts are copied by the learner and handed off to Claude, ChatGPT, or Gemini in a separate tab.
-- Curriculum and answer key live in typed local data files. Browser progress is stored in versioned localStorage, with a safe migration/default path.
-- A single-page dashboard uses three primary tabs: Home, Lessons, and Progress. Review and Guide are secondary actions inside Lessons. The selected lesson and quiz state stay client-side.
+- Curriculum and answer key live in typed local data files. Browser progress and appearance preferences are stored under separate localStorage keys, so changing themes or resetting progress does not erase the other.
+- A single-page dashboard uses three primary tabs: Home, Lessons, and Progress. Review and Guide are secondary actions inside Lessons. Appearance controls offer four color themes and Compact, Comfort, or Manual layout settings; the selected lesson and quiz state stay client-side.
 - Production output is static. The PDF is a separate, authoritative study roadmap and includes the same level order and references.
 
 ## Visual direction
@@ -31,4 +31,5 @@
 ## Safety and scope
 - No app account, cloud backup, collection of voice recordings, API keys, or automatic reminders are implemented. AI handoff is user-initiated and copies only the selected lesson context.
 - Speaking practice is self-recorded by the learner outside the app; the app provides a prompt and self-check rubric.
-- Educational resource links open the publisher/channel directly; users can follow current playlist order.
+- The resource directory groups verified publisher, channel, book, and app links by learning skill and level. Links open the publisher or channel directly; users can follow current playlist order.
+- Placement-test results are learner-provided: the app links to British Council's own tests and does not claim to take or validate a learner's score on their behalf.
