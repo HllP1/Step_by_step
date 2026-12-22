@@ -38,11 +38,18 @@
 
 ## Content model and expansion
 - Organize content as reusable typed learning domains and course packs, with curriculum framework/levels, skill taxonomy, activities, resources and course-scoped learning events represented separately.
-- English CEFR A1–B2 is the first content pack and remains the only course exposed in the current interface; the shared model must not hard-code the platform as English-only.
+- English CEFR A1–B2 is the first full course pack. A knowledge map covers languages, programming, mathematics, data, design and business as topics with prerequisites, so the model stays subject-agnostic.
+- Every topic lists what it needs first, what it unlocks, and two or more free resources; topics that map to a lesson open that lesson directly.
+- Learners can search any topic in Arabic or English and filter by domain.
 - Build structured activities from the existing lesson records and verify every lesson has a quiz, vocabulary cards, listening source, writing prompt and speaking prompt; keep the existing curriculum and links.
 - Store learner progress locally under a versioned course-specific key. Migrate existing English progress and appearance settings without resetting XP, streaks, completed lessons, review items, or preferences.
 - Record quiz answers, lesson completions and placement-test outcomes locally, with a bounded event history; no remote analytics or learner-data transmission is introduced.
 - Display the Step by Step brand consistently in the app, browser metadata, route manifest and project documentation.
+
+## Money
+- The platform is free for learners: no subscription, paywall or paid unlock.
+- Ad slots are the revenue source. Each slot is labelled «إعلان», carries no learner data or tracking, and shows its empty state until a sponsor is added in `client/src/data/ads.ts`.
+- A third-party ad network added later needs its own consent banner and privacy note.
 
 ## Delivery
 - Provide a separate PDF roadmap with the same curriculum sequence, level outcomes, reference books, verified YouTube/channel links, weekly rhythm, assessment and progress tools.

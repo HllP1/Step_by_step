@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowUpRight, Award, BookOpen, CalendarDays, Check, CheckCircle2, Copy,
-  ChevronLeft, CircleHelp, Clock3, Flame, GraduationCap, Headphones, Home as HomeIcon,
+  ChevronLeft, CircleHelp, Clock3, Compass, Flame, GraduationCap, Headphones, Home as HomeIcon,
   Lightbulb, ListChecks, Pause, Play, RotateCcw, SlidersHorizontal, Sparkles, Target, Timer, Trophy,
   Volume2, X,
 } from "lucide-react";
@@ -12,10 +12,12 @@ import { createEmptyProgress, readProgress, writeProgress, type ProgressState } 
 import { buildLearningPath, readOnboardingProfile, writeOnboardingProfile, type LearningPath, type OnboardingProfile } from "../data/onboarding";
 import OnboardingFlow from "../components/OnboardingFlow";
 import YourPathCard from "../components/YourPathCard";
+import TopicExplorer from "../components/TopicExplorer";
+import AdSlot from "../components/AdSlot";
 import "./home.css";
 
 const course = englishCoursePack.units;
-type Tab = "home" | "learn" | "review" | "progress" | "guide";
+type Tab = "home" | "learn" | "explore" | "review" | "progress" | "guide";
 type SavedState = ProgressState;
 type ThemeId = "sage" | "ocean" | "lavender" | "sunrise";
 type DensityMode = "comfort" | "compact" | "manual";
@@ -51,7 +53,7 @@ function updateStreak(state: SavedState, day: string): SavedState {
   return { ...state, streak: state.lastActive === yesterday ? state.streak + 1 : 1, lastActive: day };
 }
 const levels: LevelId[] = ["A1","A2","B1","B2"];
-const tabLabels: Record<Tab,string> = {home:"الرئيسية",learn:"اتعلّم",review:"مراجعة",progress:"تقدمي",guide:"الدليل"};
+const tabLabels: Record<Tab,string> = {home:"الرئيسية",learn:"اتعلّم",explore:"استكشف",review:"مراجعة",progress:"تقدمي",guide:"الدليل"};
 const youtubeSearch = "https://www.youtube.com/@bbclearningenglish";
 
 export default function Home() {
@@ -168,7 +170,7 @@ export default function Home() {
   }
   const nav = [
     {id:"home" as const,icon:HomeIcon}, {id:"learn" as const,icon:BookOpen},
-    {id:"progress" as const,icon:Trophy},
+    {id:"explore" as const,icon:Compass}, {id:"progress" as const,icon:Trophy},
   ];
   const timeLabel = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
 
@@ -233,11 +235,13 @@ export default function Home() {
                 <FocusTimer mode={timerMode} label={timeLabel} running={timerRunning} notice={timerNotice} onStart={()=>{setTimerNotice("");setTimerRunning(true);}} onPause={()=>setTimerRunning(false)} onReset={()=>{setTimerRunning(false);setTimerMode("focus");setSeconds(25*60);setTimerNotice("");}}/>
               </section>
               <section className="card daily-card"><div className="daily-icon"><CalendarDays size={22}/></div><div className="daily-copy"><span className="eyebrow">هدف النهارده</span><h3>{dailyTarget} دقيقة كفاية كبداية</h3><p>٥ مفردات · ١٠ استماع أو قراءة · ١٠ كتابة أو كلام · والباقي درس.</p></div><div className="daily-bar"><div><span>التقدم</span><b>{Math.min(todayMinutes,dailyTarget)} / {dailyTarget} دقيقة</b></div><div className="progress-track"><span style={{width:`${Math.min(todayMinutes/dailyTarget*100,100)}%`}}/></div></div></section>
+              <AdSlot slot="home" />
             </>}
 
             {tab === "learn" && <CourseMap completed={saved.completed} currentLevel={saved.currentLevel} onChoose={unit=>openLesson(unit)} onReview={()=>setTab("review")} onGuide={()=>setTab("guide")} />}
             {tab === "review" && <ReviewPanel ids={saved.reviews} onChoose={unit=>openLesson(unit,"review")} />}
             {tab === "progress" && <ProgressPanel saved={saved} onReset={resetProgress} />}
+            {tab === "explore" && <TopicExplorer onOpenLesson={unit=>openLesson(unit)} />}
             {tab === "guide" && <GuidePanel />}
           </>
         )}

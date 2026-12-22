@@ -9,6 +9,8 @@
 - Production output is static. The PDF is a separate, authoritative study roadmap and includes the same level order and references.
 - A first visit runs a five-question onboarding (source, goal, reason, level, daily minutes) and stores the answers under `step-by-step:onboarding:v1`. `buildLearningPath` derives the starting level, focus skill, daily target and first three lessons from the same course pack; Home shows that plan and reopens the questions on request.
 - A web app manifest, icons and a no-op service worker let the browser install the app to an Android or iOS home screen; the worker caches nothing, so every request still reaches the server.
+- `client/src/data/knowledge.ts` holds the knowledge map: six domains and 54 topics with prerequisite edges, level tags and curated free resources. Helpers resolve prerequisites, unlocks, a topic trail and Arabic/English search; the Explore tab renders the map, and English topics link back to course units.
+- Revenue comes from ad slots, never from learners: `AdSlot` renders a labelled placement and, when `client/src/data/ads.ts` holds a campaign for that slot, the campaign itself. Placements carry no tracking, so no consent banner is needed until a network is added.
 
 ## Visual direction
 - Style options: playful language-learning notebook (0.07); restrained editorial workbook (0.06); arcade learning dashboard (0.05). Chosen: playful language-learning notebook.
