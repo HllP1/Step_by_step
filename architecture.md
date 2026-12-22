@@ -1,8 +1,10 @@
-# English Step — architecture and design
+# Step by Step — architecture and design
 
 ## Product architecture
 - React 19 + Vite + TypeScript frontend from the managed Web starter; static runtime, no server, database, app account, or direct external LLM API needed. Optional lesson-specific prompts are copied by the learner and handed off to Claude, ChatGPT, or Gemini in a separate tab.
-- Curriculum and answer key live in typed local data files. Browser progress and appearance preferences are stored under separate localStorage keys, so changing themes or resetting progress does not erase the other.
+- The platform catalog separates learning domains, curriculum frameworks, levels, skills, course packs, activities, resources and learner events. English CEFR A1–B2 is the first pack; adding another subject should add its own data pack rather than change the platform's core model.
+- The existing 32 English lessons remain the source for the pack's structured quiz, five vocabulary-card, listening, writing and speaking activities. Books and curated links are typed pack resources rather than UI literals.
+- Progress is stored locally under a versioned, course-specific localStorage key. The English pack migrates the existing `english-step-progress-v1` record without deleting it; appearance remains separate and also migrates the former key. No remote learner profile or analytics is added.
 - A single-page dashboard uses three primary tabs: Home, Lessons, and Progress. Review and Guide are secondary actions inside Lessons. Appearance controls offer four color themes and Compact, Comfort, or Manual layout settings; the selected lesson and quiz state stay client-side.
 - Production output is static. The PDF is a separate, authoritative study roadmap and includes the same level order and references.
 
@@ -16,17 +18,17 @@
 - Interaction: every action yields immediate feedback; answered prompts advance to next step; timer offers a voluntary 25/5 focus block; streak rewards consistency but never locks content.
 - Animation: short progress fill and button feedback; respect reduced-motion settings; no distracting looping motion.
 - Typography: installed system sans fonts for Arabic/Latin fallback; large headings, readable 16px+ body, clear LTR English-example regions.
-- Brand essence: a calm, Arabic-friendly English coach that turns a large goal into one small lesson at a time. Personality: patient, clear, practical.
+- Brand essence: a calm, Arabic-friendly learning platform that turns a large goal into one small step at a time, starting with English. Personality: patient, clear, practical.
 - Voice: short, warm, direct. Example: “ابدأ بخطوة صغيرة.” / “Nice try. جرّب تاني.”
 - Wordmark: a simple path-and-speech-bubble mark; do not imitate another language app's logo.
 - Signature color: deep teal.
 
 ## Data flow
-1. Load immutable course content and versioned learner state.
+1. Load the selected typed course pack and its versioned, course-scoped learner state.
 2. Select a level/unit/lesson, present one activity at a time.
 3. Grade a multiple-choice item locally; show answer and Arabic reason.
 4. Award XP once per completed lesson; update streak from local calendar date, review queue and last-active timestamp.
-5. Save state after each event; provide export/import-free local reset in this first iteration.
+5. Append quiz, completion and placement events to a bounded local history, then save state; provide a local reset without deleting another course's state or appearance settings.
 
 ## Safety and scope
 - No app account, cloud backup, collection of voice recordings, API keys, or automatic reminders are implemented. AI handoff is user-initiated and copies only the selected lesson context.

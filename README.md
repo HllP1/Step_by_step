@@ -1,4 +1,4 @@
-# English Step — تعلّم الإنجليزي
+# Step by Step — تعلّم الإنجليزي
 
 React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
 

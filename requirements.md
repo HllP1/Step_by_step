@@ -1,8 +1,8 @@
-# Product requirements
+# Step by Step — product requirements
 
 ## User and purpose
 - Primary user: Arabic-speaking adult learner (Egyptian-friendly explanations), starting near A2 but needing a complete A1-to-B2 route.
-- Product: a mobile-friendly browser-only web companion to the downloadable study guide; no installation or app account is required. Not affiliated with Duolingo and not a replacement for a teacher.
+- Product: Step by Step, a mobile-friendly browser-only learning platform, beginning with the English A1–B2 study path; no installation or app account is required. Not affiliated with Duolingo and not a replacement for a teacher.
 
 ## Learning experience
 - Explain grammar and instructions in simple Arabic; keep all language practice and example sentences in English.
@@ -29,6 +29,14 @@
 - Manual mode exposes text size, content width, and spacing controls; appearance preferences persist separately from learning progress.
 - Curate essential resources by skill and CEFR level, including grammar, listening, reading, writing, speaking, vocabulary, books, trusted video channels, and optional learning apps.
 - Link the British Council's EnglishScore app and web placement test with an accurate note about what each assesses; a learner's official result must come from that learner's own test.
+
+## Content model and expansion
+- Organize content as reusable typed learning domains and course packs, with curriculum framework/levels, skill taxonomy, activities, resources and course-scoped learning events represented separately.
+- English CEFR A1–B2 is the first content pack and remains the only course exposed in the current interface; the shared model must not hard-code the platform as English-only.
+- Build structured activities from the existing lesson records and verify every lesson has a quiz, vocabulary cards, listening source, writing prompt and speaking prompt; keep the existing curriculum and links.
+- Store learner progress locally under a versioned course-specific key. Migrate existing English progress and appearance settings without resetting XP, streaks, completed lessons, review items, or preferences.
+- Record quiz answers, lesson completions and placement-test outcomes locally, with a bounded event history; no remote analytics or learner-data transmission is introduced.
+- Display the Step by Step brand consistently in the app, browser metadata, route manifest and project documentation.
 
 ## Delivery
 - Provide a separate PDF roadmap with the same curriculum sequence, level outcomes, reference books, verified YouTube/channel links, weekly rhythm, assessment and progress tools.

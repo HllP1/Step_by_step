@@ -5,24 +5,24 @@ import {
   Lightbulb, ListChecks, Pause, Play, RotateCcw, SlidersHorizontal, Sparkles, Target, Timer, Trophy,
   Volume2, X,
 } from "lucide-react";
-import { course, levelInfo, placementQuestions, type CourseUnit, type LevelId } from "../data/course";
+import { levelInfo, placementQuestions, type CourseUnit, type LevelId } from "../data/course";
+import { englishCoursePack } from "../data/catalog";
+import { appendLearningEvent, createLearningEventId, type LearningEvent } from "../data/platform";
+import { createEmptyProgress, readProgress, writeProgress, type ProgressState } from "../data/progress";
 import "./home.css";
 
+const course = englishCoursePack.units;
 type Tab = "home" | "learn" | "review" | "progress" | "guide";
-type SavedState = {
-  xp: number; streak: number; lastActive: string; completed: string[]; reviews: string[];
-  currentLevel: LevelId; placementDone: boolean; placementScore: number | null;
-  dayMinutes: Record<string, number>; version: number;
-};
+type SavedState = ProgressState;
 type ThemeId = "sage" | "ocean" | "lavender" | "sunrise";
 type DensityMode = "comfort" | "compact" | "manual";
 type AppearanceSettings = { theme: ThemeId; density: DensityMode; textScale: number; contentWidth: number; spacing: number };
-const STORE_KEY = "english-step-progress-v1";
-const APPEARANCE_KEY = "english-step-appearance-v1";
+const APPEARANCE_KEY = "step-by-step:appearance:v1";
+const LEGACY_APPEARANCE_KEY = "english-step-appearance-v1";
 const DEFAULT_APPEARANCE: AppearanceSettings = { theme: "sage", density: "comfort", textScale: 1, contentWidth: 1160, spacing: 1 };
 function loadAppearance(): AppearanceSettings {
   try {
-    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? "null") as Partial<AppearanceSettings> | null;
+    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? localStorage.getItem(LEGACY_APPEARANCE_KEY) ?? "null") as Partial<AppearanceSettings> | null;
     if (!value) return DEFAULT_APPEARANCE;
     const themes: ThemeId[] = ["sage", "ocean", "lavender", "sunrise"];
     const densities: DensityMode[] = ["comfort", "compact", "manual"];
@@ -40,18 +40,6 @@ const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 };
-const emptyState: SavedState = {
-  xp: 0, streak: 0, lastActive: "", completed: [], reviews: [], currentLevel: "A2",
-  placementDone: false, placementScore: null, dayMinutes: {}, version: 1,
-};
-function loadState(): SavedState {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return emptyState;
-    const parsed = JSON.parse(raw) as Partial<SavedState>;
-    return { ...emptyState, ...parsed, completed: parsed.completed ?? [], reviews: parsed.reviews ?? [], dayMinutes: parsed.dayMinutes ?? {} };
-  } catch { return emptyState; }
-}
 function updateStreak(state: SavedState, day: string): SavedState {
   if (state.lastActive === day) return state;
   const prevDate = new Date(`${day}T12:00:00`);
@@ -64,7 +52,7 @@ const tabLabels: Record<Tab,string> = {home:"الرئيسية",learn:"اتعلّ
 const youtubeSearch = "https://www.youtube.com/@bbclearningenglish";
 
 export default function Home() {
-  const [saved, setSaved] = useState<SavedState>(loadState);
+  const [saved, setSaved] = useState<SavedState>(() => readProgress(localStorage, englishCoursePack.id));
   const [appearance, setAppearance] = useState<AppearanceSettings>(loadAppearance);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -80,7 +68,7 @@ export default function Home() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerNotice, setTimerNotice] = useState("");
 
-  useEffect(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch { /* storage may be disabled */ } }, [saved]);
+  useEffect(() => { try { writeProgress(localStorage, englishCoursePack.id, saved); } catch { /* storage may be disabled */ } }, [saved]);
   useEffect(() => { try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch { /* storage may be disabled */ } }, [appearance]);
   useEffect(() => {
     if (!timerRunning) return;
@@ -120,16 +108,18 @@ export default function Home() {
     if (!activeUnit || answer !== null) return;
     setAnswer(index);
     const correct = index === activeUnit.answer;
+    const event: LearningEvent = { eventId: createLearningEventId(), schemaVersion: 1, courseId: englishCoursePack.id, unitId: activeUnit.id, activityId: `${activeUnit.id}-quiz`, eventType: "answer_submitted", occurredAt: new Date().toISOString(), skillId: "grammar", isCorrect: correct, selectedIndex: index };
     setSaved(prev => {
       const reviews = correct && lessonMode === "review"
         ? prev.reviews.filter(id => id !== activeUnit.id)
         : !correct && !prev.reviews.includes(activeUnit.id) ? [...prev.reviews, activeUnit.id] : prev.reviews;
-      return {...prev, xp:prev.xp+(correct ? 2 : 0), reviews};
+      return {...prev, xp:prev.xp+(correct ? 2 : 0), reviews, learningEvents:appendLearningEvent(prev.learningEvents,event)};
     });
   }
   function finishLesson() {
     if (!activeUnit) return;
     const day = todayKey();
+    const event: LearningEvent = { eventId: createLearningEventId(), schemaVersion: 1, courseId: englishCoursePack.id, unitId: activeUnit.id, activityId: `${activeUnit.id}-completion`, eventType: "lesson_completed", occurredAt: new Date().toISOString() };
     setSaved(prev => {
       const next = updateStreak(prev, day);
       const alreadyDone = prev.completed.includes(activeUnit.id);
@@ -138,6 +128,7 @@ export default function Home() {
         xp: next.xp + (alreadyDone ? 0 : 10),
         completed: alreadyDone ? next.completed : [...next.completed, activeUnit.id],
         dayMinutes:{...next.dayMinutes,[day]:(next.dayMinutes[day] ?? 0)+(alreadyDone ? 0 : 5)},
+        learningEvents:appendLearningEvent(next.learningEvents,event),
       };
     });
     setActiveId(null); setAnswer(null); setTab("home");
@@ -145,12 +136,13 @@ export default function Home() {
   function finishPlacement() {
     const score = placementAnswers.reduce((sum,value,index) => sum + (value === placementQuestions[index].answer ? 1 : 0),0);
     const recommended: LevelId = score <= 1 ? "A1" : score === 2 ? "A2" : score <= 4 ? "B1" : "B2";
-    setSaved(prev => ({...prev,currentLevel:recommended,placementDone:true,placementScore:score}));
+    const event: LearningEvent = { eventId: createLearningEventId(), schemaVersion: 1, courseId: englishCoursePack.id, unitId: "placement", activityId: "placement-a1-b2", eventType: "placement_completed", occurredAt: new Date().toISOString(), score, levelId: recommended };
+    setSaved(prev => ({...prev,currentLevel:recommended,placementDone:true,placementScore:score,learningEvents:appendLearningEvent(prev.learningEvents,event)}));
     setPlacementResult(recommended); setPlacementOpen(false); setPlacementIndex(0); setPlacementAnswers([]);
   }
   function resetProgress() {
     if (window.confirm("هتمسح النقاط والتقدم وسجل المراجعة من هذا الجهاز. متأكد؟")) {
-      setSaved(emptyState); setActiveId(null); setAnswer(null); setPlacementResult(null); setTimerRunning(false); setTimerMode("focus"); setSeconds(25*60);
+      setSaved(createEmptyProgress()); setActiveId(null); setAnswer(null); setPlacementResult(null); setTimerRunning(false); setTimerMode("focus"); setSeconds(25*60);
     }
   }
   const nav = [
@@ -163,8 +155,8 @@ export default function Home() {
     <div className="app-shell" dir="rtl" data-theme={appearance.theme} data-density={appearance.density} style={{"--layout-width": appearance.density === "manual" ? `${appearance.contentWidth}px` : "1160px", "--manual-space": appearance.density === "manual" ? appearance.spacing : appearance.density === "compact" ? 0.82 : 1, "--manual-text": appearance.textScale} as React.CSSProperties}>
       <header className="topbar">
         <button className="brand" onClick={() => {setTab("home");setActiveId(null);}} aria-label="العودة للرئيسية">
-          <span className="brand-mark"><span>e</span><i /></span>
-          <span className="brand-name">English <b>Step</b><small>خطوة كل يوم</small></span>
+          <span className="brand-mark"><span>S</span><i /></span>
+          <span className="brand-name">Step <b>by Step</b><small>خطوة كل يوم</small></span>
         </button>
         <nav className="desktop-nav" aria-label="التنقل الرئيسي">
           {nav.map(item => <button key={item.id} className={tab===item.id && !activeUnit ? "nav-link active" : "nav-link"} onClick={() => {setActiveId(null);setTab(item.id);}}><item.icon size={17}/>{tabLabels[item.id]}</button>)}
@@ -298,24 +290,8 @@ function ProgressPanel({saved,onReset}:{saved:SavedState;onReset:()=>void}) {
 }
 
 function GuidePanel() {
-  const refs=[
-    {title:"اختبار مستوى British Council على الويب",detail:"اختبار قصير يعطي مؤشرًا تقريبيًا في القواعد والمفردات وصياغة الجمل. يحتاج تسجيل دخول، وليس شهادة رسمية.",url:"https://learnenglish.britishcouncil.org/english-levels/online-english-level-test",tag:"اختبار · تقديري"},
-    {title:"British Council EnglishScore",detail:"تطبيق Android باختبار مجاني يقيس القواعد والمفردات والقراءة والاستماع؛ يحتاج كاميرا وميكروفون ويستغرق أقل من 40 دقيقة. يغطي تقريبًا A2–C1.",url:"https://play.google.com/store/apps/details?id=com.englishscore",tag:"تطبيق · A2–C1"},
-    {title:"قواعد A1–A2",detail:"شرح وتمارين مجانية مرتبة للمستوى.",url:"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2",tag:"British Council"},
-    {title:"قواعد B1–B2",detail:"قواعد المستوى المتوسط وفوق المتوسط.",url:"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2",tag:"British Council"},
-    {title:"استماع حسب المستوى",detail:"اختار A1 أو A2 أو B1 أو B2 مع نصوص وتمارين.",url:"https://learnenglish.britishcouncil.org/free-resources/listening",tag:"British Council"},
-    {title:"قراءة حسب المستوى",detail:"نصوص وتمارين من A1 إلى B2 للتدريب على الفهم واستخراج المعلومات.",url:"https://learnenglish.britishcouncil.org/free-resources/reading",tag:"British Council · Reading"},
-    {title:"كتابة حسب المستوى",detail:"نماذج رسائل ونصوص، مع نصائح وتمارين من A1 إلى B2.",url:"https://learnenglish.britishcouncil.org/free-resources/writing",tag:"British Council · Writing"},
-    {title:"تحدث حسب المستوى",detail:"مواقف وجمل مفيدة وتمارين تواصل مرتبة من A1 إلى B2.",url:"https://learnenglish.britishcouncil.org/free-resources/speaking",tag:"British Council · Speaking"},
-    {title:"مفردات حسب المستوى",detail:"أنشطة مفردات A1–A2 وB1–B2، مع نطق وتهجئة وألعاب كلمات.",url:"https://learnenglish.britishcouncil.org/free-resources/vocabulary",tag:"British Council · Vocabulary"},
-    {title:"BBC Easy English Conversations",detail:"محادثات قصيرة للمواقف اليومية، مناسبة للبداية.",url:"https://www.youtube.com/playlist?list=PLcetZ6gSk96-XmVQ1xpU3ziEtQvczLpJt",tag:"YouTube · A1–A2"},
-    {title:"BBC 6 Minute English",detail:"استماع ومفردات لمتعلم متوسط؛ ابدأ بموضوع يهمك.",url:"https://www.youtube.com/@bbclearningenglish",tag:"YouTube · B1–B2"},
-    {title:"ZAmericanEnglish: ترتيب الكورسات",detail:"قناة إبراهيم عادل فيها مسار من البداية، وفيديو يشرح ترتيب كورسات القناة. اعتبره مسارًا إضافيًا ولا تفترض أن كل درس مطابق حرفيًا لمستوى CEFR.",url:"https://www.youtube.com/watch?v=9cDYq1cun8o",tag:"YouTube · مكمل A1–B2"},
-    {title:"تطبيق ZAmericanEnglish",detail:"تطبيق اختياري للأندرويد بدروس فيديو وتمارين لمتعلمي الإنجليزية العرب.",url:"https://play.google.com/store/apps/details?id=com.zamericanenglish",tag:"تطبيق Android"},
-    {title:"Rachel’s English",detail:"مصدر إضافي للنطق الأمريكي. اختار صوتًا واحدًا وتمرّن عليه.",url:"https://www.youtube.com/channel/UCvn_XCl_mgQmt3sD753zdJA",tag:"YouTube · نطق"},
-    {title:"مجموعة أنشطة Cambridge",detail:"تمارين مجانية للقراءة والاستماع والقواعد والمفردات.",url:"https://www.cambridgeenglish.org/learning-english/activities-for-learners/",tag:"مهارات"},
-  ];
-  return <section className="subpage"><div className="page-title"><span className="eyebrow">مراجع موثوقة</span><h1>خلي المصادر بسيطة</h1><p>كتاب قواعد واحد، مصدر مفردات، ومصدر استماع كفاية كبداية.</p></div><div className="book-grid"><article className="card book-card"><span className="book-level">A1–B1</span><h2>Essential Grammar in Use</h2><p>Raymond Murphy · Cambridge. شرح وتمرين ذاتي للمبتدئ وحتى B1.</p><a href="https://shop.cambridge.org/english/product/2700140114" target="_blank" rel="noreferrer">تفاصيل الكتاب <ArrowUpRight size={15}/></a></article><article className="card book-card"><span className="book-level">B1–B2</span><h2>English Grammar in Use</h2><p>Raymond Murphy · Cambridge. مرجع قواعد مناسب للمتوسط وفوق المتوسط.</p><a href="https://www.cambridge.org/cambridgeenglish/catalog/grammar-vocabulary-and-pronunciation/english-grammar-use-5th-edition" target="_blank" rel="noreferrer">تفاصيل الكتاب <ArrowUpRight size={15}/></a></article><article className="card book-card"><span className="book-level">A2–B2</span><h2>English Vocabulary in Use</h2><p>اختار الطبعة حسب المستوى: Elementary، ثم Pre-intermediate & Intermediate، ثم Upper-intermediate.</p><a href="https://www.cambridge.org/cambridgeenglish/catalog/grammar-vocabulary-and-pronunciation/english-vocabulary-use-elementary-3rd-edition" target="_blank" rel="noreferrer">Elementary · Cambridge <ArrowUpRight size={15}/></a></article></div><div className="resource-grid">{refs.map(ref=><a href={ref.url} target="_blank" rel="noreferrer" className="card resource-row" key={ref.title}><span className="resource-tag">{ref.tag}</span><b>{ref.title}</b><small>{ref.detail}</small><ArrowUpRight size={17}/></a>)}</div><div className="card routine-card"><h2><Headphones size={20}/> طريقة استخدام الفيديو</h2><ol><li>اسمع مرة من غير ترجمة عشان تفهم الفكرة.</li><li>اسمع مرة تانية واكتب ٣ كلمات أو تعبيرات.</li><li>افتح النص أو الترجمة، وقارن اللي سمعته.</li><li>قلّد جملتين بصوتك، وبعدها اكتب جملة من عندك.</li></ol></div></section>;
+  const { resources: refs, books } = englishCoursePack;
+  return <section className="subpage"><div className="page-title"><span className="eyebrow">مراجع موثوقة</span><h1>خلي المصادر بسيطة</h1><p>كتاب قواعد واحد، مصدر مفردات، ومصدر استماع كفاية كبداية.</p></div><div className="book-grid">{books.map(book=><article className="card book-card" key={book.id}><span className="book-level">{book.level}</span><h2>{book.title}</h2><p>{book.detail}</p><a href={book.url} target="_blank" rel="noreferrer">{book.linkText} <ArrowUpRight size={15}/></a></article>)}</div><div className="resource-grid">{refs.map(ref=><a href={ref.url} target="_blank" rel="noreferrer" className="card resource-row" key={ref.id}><span className="resource-tag">{ref.tag}</span><b>{ref.title}</b><small>{ref.detail}</small><ArrowUpRight size={17}/></a>)}</div><div className="card routine-card"><h2><Headphones size={20}/> طريقة استخدام الفيديو</h2><ol><li>اسمع مرة من غير ترجمة عشان تفهم الفكرة.</li><li>اسمع مرة تانية واكتب ٣ كلمات أو تعبيرات.</li><li>افتح النص أو الترجمة، وقارن اللي سمعته.</li><li>قلّد جملتين بصوتك، وبعدها اكتب جملة من عندك.</li></ol></div></section>;
 }
 
 function TutorHandoff({unit}:{unit:CourseUnit}) {
