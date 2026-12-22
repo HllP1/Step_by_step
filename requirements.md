@@ -4,6 +4,12 @@
 - Primary user: Arabic-speaking adult learner (Egyptian-friendly explanations), starting near A2 but needing a complete A1-to-B2 route.
 - Product: Step by Step, a mobile-friendly browser-only learning platform, beginning with the English A1–B2 study path; no installation or app account is required. Not affiliated with Duolingo and not a replacement for a teacher.
 
+## First visit
+- Open with five short questions in simple Arabic: how the learner found us, what they need to learn, why, their current level, and how many minutes they can give each day.
+- Turn those answers into a starting level, a focus skill, a daily target and the first three lessons; show that plan before the learner starts.
+- Store the answers locally under their own versioned key and let the learner reopen and change them from Home at any time.
+- The app installs from the browser to the Android or iOS home screen and opens full-screen from there.
+
 ## Learning experience
 - Explain grammar and instructions in simple Arabic; keep all language practice and example sentences in English.
 - Organize content progressively across CEFR A1, A2, B1 and B2.

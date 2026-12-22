@@ -7,6 +7,8 @@
 - Progress is stored locally under a versioned, course-specific localStorage key. The English pack migrates the existing `english-step-progress-v1` record without deleting it; appearance remains separate and also migrates the former key. No remote learner profile or analytics is added.
 - A single-page dashboard uses three primary tabs: Home, Lessons, and Progress. Review and Guide are secondary actions inside Lessons. Appearance controls offer four color themes and Compact, Comfort, or Manual layout settings; the selected lesson and quiz state stay client-side.
 - Production output is static. The PDF is a separate, authoritative study roadmap and includes the same level order and references.
+- A first visit runs a five-question onboarding (source, goal, reason, level, daily minutes) and stores the answers under `step-by-step:onboarding:v1`. `buildLearningPath` derives the starting level, focus skill, daily target and first three lessons from the same course pack; Home shows that plan and reopens the questions on request.
+- A web app manifest, icons and a no-op service worker let the browser install the app to an Android or iOS home screen; the worker caches nothing, so every request still reaches the server.
 
 ## Visual direction
 - Style options: playful language-learning notebook (0.07); restrained editorial workbook (0.06); arcade learning dashboard (0.05). Chosen: playful language-learning notebook.

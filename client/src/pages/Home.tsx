@@ -9,6 +9,9 @@ import { levelInfo, placementQuestions, type CourseUnit, type LevelId } from "..
 import { englishCoursePack } from "../data/catalog";
 import { appendLearningEvent, createLearningEventId, type LearningEvent } from "../data/platform";
 import { createEmptyProgress, readProgress, writeProgress, type ProgressState } from "../data/progress";
+import { buildLearningPath, readOnboardingProfile, writeOnboardingProfile, type LearningPath, type OnboardingProfile } from "../data/onboarding";
+import OnboardingFlow from "../components/OnboardingFlow";
+import YourPathCard from "../components/YourPathCard";
 import "./home.css";
 
 const course = englishCoursePack.units;
@@ -53,6 +56,8 @@ const youtubeSearch = "https://www.youtube.com/@bbclearningenglish";
 
 export default function Home() {
   const [saved, setSaved] = useState<SavedState>(() => readProgress(localStorage, englishCoursePack.id));
+  const [profile, setProfile] = useState<OnboardingProfile | null>(() => readOnboardingProfile(localStorage));
+  const [editingPath, setEditingPath] = useState(false);
   const [appearance, setAppearance] = useState<AppearanceSettings>(loadAppearance);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -96,6 +101,13 @@ export default function Home() {
   },[timerRunning,timerMode]);
 
   const activeUnit = useMemo(() => course.find(item => item.id === activeId) ?? null,[activeId]);
+  const path = useMemo(() => profile ? buildLearningPath(profile, course) : null, [profile]);
+  const pathNextUnit = useMemo(() => {
+    if (!path) return null;
+    const levelUnits = course.filter(unit => unit.level === path.level);
+    return levelUnits.find(unit => !saved.completed.includes(unit.id)) ?? levelUnits[0] ?? course[0];
+  }, [path, saved.completed]);
+  const dailyTarget = path?.minutes ?? 35;
   const todayMinutes = saved.dayMinutes[todayKey()] ?? 0;
   const totalLessons = course.length;
   const completion = Math.round(saved.completed.length / totalLessons * 100);
@@ -140,10 +152,19 @@ export default function Home() {
     setSaved(prev => ({...prev,currentLevel:recommended,placementDone:true,placementScore:score,learningEvents:appendLearningEvent(prev.learningEvents,event)}));
     setPlacementResult(recommended); setPlacementOpen(false); setPlacementIndex(0); setPlacementAnswers([]);
   }
+  function completeOnboarding(nextProfile: OnboardingProfile, nextPath: LearningPath) {
+    try { writeOnboardingProfile(localStorage, nextProfile); } catch { /* storage may be disabled */ }
+    setProfile(nextProfile);
+    setSaved(prev => ({...prev, currentLevel: nextPath.level}));
+    setEditingPath(false);
+  }
   function resetProgress() {
     if (window.confirm("هتمسح النقاط والتقدم وسجل المراجعة من هذا الجهاز. متأكد؟")) {
       setSaved(createEmptyProgress()); setActiveId(null); setAnswer(null); setPlacementResult(null); setTimerRunning(false); setTimerMode("focus"); setSeconds(25*60);
     }
+  }
+  if (!profile || !path || editingPath) {
+    return <OnboardingFlow units={course} initial={profile} theme={appearance.theme} onComplete={completeOnboarding} onClose={profile ? () => setEditingPath(false) : undefined} />;
   }
   const nav = [
     {id:"home" as const,icon:HomeIcon}, {id:"learn" as const,icon:BookOpen},
@@ -186,7 +207,7 @@ export default function Home() {
             {tab === "home" && <>
               <section className="hero-panel">
                 <div className="hero-copy">
-                  <span className="eyebrow">مسارك من A1 إلى B2</span>
+                  <span className="eyebrow">مسارك يبدأ من {path.level}</span>
                   <h1>الإنجليزي بيتحسن<br/><em>خطوة صغيرة كل يوم.</em></h1>
                   <p>دروس قصيرة، تدريب واضح، ومراجعة ترجعلك الكلمات في وقتها.</p>
                   <div className="hero-actions"><button className="primary-button" onClick={()=>openLesson(nextUnit)}>كمّل درس النهارده <ArrowLeft size={18}/></button><button className="outline-button" onClick={()=>{setPlacementOpen(true);setPlacementResult(null);}}>اختبار تحديد المستوى <CircleHelp size={17}/></button></div>
@@ -194,10 +215,11 @@ export default function Home() {
                 </div>
                 <div className="hero-art-wrap"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><img className="hero-art" src="/manus-storage/public/async-images/WoomCC1speeGR1npKmCPCe/image-1.webp" alt="دفتر وسماعات وبطاقات لتعلم الإنجليزية"/><div className="hero-sticker"><Sparkles size={15}/> learn a little</div></div>
               </section>
+              {path && pathNextUnit && <YourPathCard profile={profile} path={path} nextUnitTitle={pathNextUnit.title} onStart={() => openLesson(pathNextUnit)} onEdit={() => setEditingPath(true)} />}
               <section className="stats-grid">
                 <StatCard icon={<Flame/>} label="سلسلة الأيام" value={`${saved.streak} يوم`} note={saved.streak ? "استمر على راحتك" : "ابدأ أول يوم"} tone="coral"/>
                 <StatCard icon={<Sparkles/>} label="النقاط" value={`${saved.xp} XP`} note="من الدروس والإجابات" tone="gold"/>
-                <StatCard icon={<Clock3/>} label="وقت اليوم" value={`${todayMinutes} / 35 دقيقة`} note="الهدف اليومي" tone="blue"/>
+                <StatCard icon={<Clock3/>} label="وقت اليوم" value={`${todayMinutes} / ${dailyTarget} دقيقة`} note="الهدف اليومي" tone="blue"/>
                 <StatCard icon={<Target/>} label="إكمال المسار" value={`${completion}%`} note={`${saved.completed.length} من ${totalLessons} درس`} tone="green"/>
               </section>
               <section className="dashboard-grid">
@@ -210,7 +232,7 @@ export default function Home() {
                 </div>
                 <FocusTimer mode={timerMode} label={timeLabel} running={timerRunning} notice={timerNotice} onStart={()=>{setTimerNotice("");setTimerRunning(true);}} onPause={()=>setTimerRunning(false)} onReset={()=>{setTimerRunning(false);setTimerMode("focus");setSeconds(25*60);setTimerNotice("");}}/>
               </section>
-              <section className="card daily-card"><div className="daily-icon"><CalendarDays size={22}/></div><div className="daily-copy"><span className="eyebrow">هدف النهارده</span><h3>٣٥ دقيقة كفاية كبداية</h3><p>٥ مفردات · ١٠ استماع أو قراءة · ١٠ كتابة أو كلام · والباقي درس.</p></div><div className="daily-bar"><div><span>التقدم</span><b>{Math.min(todayMinutes,35)} / 35 دقيقة</b></div><div className="progress-track"><span style={{width:`${Math.min(todayMinutes/35*100,100)}%`}}/></div></div></section>
+              <section className="card daily-card"><div className="daily-icon"><CalendarDays size={22}/></div><div className="daily-copy"><span className="eyebrow">هدف النهارده</span><h3>{dailyTarget} دقيقة كفاية كبداية</h3><p>٥ مفردات · ١٠ استماع أو قراءة · ١٠ كتابة أو كلام · والباقي درس.</p></div><div className="daily-bar"><div><span>التقدم</span><b>{Math.min(todayMinutes,dailyTarget)} / {dailyTarget} دقيقة</b></div><div className="progress-track"><span style={{width:`${Math.min(todayMinutes/dailyTarget*100,100)}%`}}/></div></div></section>
             </>}
 
             {tab === "learn" && <CourseMap completed={saved.completed} currentLevel={saved.currentLevel} onChoose={unit=>openLesson(unit)} onReview={()=>setTab("review")} onGuide={()=>setTab("guide")} />}
