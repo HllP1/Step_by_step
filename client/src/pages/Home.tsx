@@ -20,24 +20,22 @@ const course = englishCoursePack.units;
 type Tab = "home" | "learn" | "explore" | "review" | "progress" | "guide";
 type SavedState = ProgressState;
 type ThemeId = "sage" | "ocean" | "lavender" | "sunrise";
-type DensityMode = "comfort" | "compact" | "manual";
-type AppearanceSettings = { theme: ThemeId; density: DensityMode; textScale: number; contentWidth: number; spacing: number };
+type FocusMode = "focus" | "balanced" | "full";
+type AppearanceSettings = { theme: ThemeId; mode: FocusMode };
 const APPEARANCE_KEY = "step-by-step:appearance:v1";
 const LEGACY_APPEARANCE_KEY = "english-step-appearance-v1";
-const DEFAULT_APPEARANCE: AppearanceSettings = { theme: "sage", density: "comfort", textScale: 1, contentWidth: 1160, spacing: 1 };
+const DEFAULT_APPEARANCE: AppearanceSettings = { theme: "sage", mode: "balanced" };
 function loadAppearance(): AppearanceSettings {
   try {
-    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? localStorage.getItem(LEGACY_APPEARANCE_KEY) ?? "null") as Partial<AppearanceSettings> | null;
+    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) ?? localStorage.getItem(LEGACY_APPEARANCE_KEY) ?? "null") as { theme?: ThemeId; mode?: FocusMode; density?: string } | null;
     if (!value) return DEFAULT_APPEARANCE;
     const themes: ThemeId[] = ["sage", "ocean", "lavender", "sunrise"];
-    const densities: DensityMode[] = ["comfort", "compact", "manual"];
-    const bounded = (n: unknown, fallback: number, min: number, max: number) => typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+    const modes: FocusMode[] = ["focus", "balanced", "full"];
+    const legacy: FocusMode | undefined = value.density === "compact" ? "focus" : value.density ? "balanced" : undefined;
+    const mode = value.mode ?? legacy;
     return {
       theme: themes.includes(value.theme as ThemeId) ? value.theme as ThemeId : DEFAULT_APPEARANCE.theme,
-      density: densities.includes(value.density as DensityMode) ? value.density as DensityMode : DEFAULT_APPEARANCE.density,
-      textScale: bounded(value.textScale, 1, 0.9, 1.25),
-      contentWidth: bounded(value.contentWidth, 1160, 820, 1360),
-      spacing: bounded(value.spacing, 1, 0.75, 1.35),
+      mode: modes.includes(mode as FocusMode) ? mode as FocusMode : DEFAULT_APPEARANCE.mode,
     };
   } catch { return DEFAULT_APPEARANCE; }
 }
@@ -175,7 +173,7 @@ export default function Home() {
   const timeLabel = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
 
   return (
-    <div className="app-shell" dir="rtl" data-theme={appearance.theme} data-density={appearance.density} style={{"--layout-width": appearance.density === "manual" ? `${appearance.contentWidth}px` : "1160px", "--manual-space": appearance.density === "manual" ? appearance.spacing : appearance.density === "compact" ? 0.82 : 1, "--manual-text": appearance.textScale} as React.CSSProperties}>
+    <div className="app-shell" dir="rtl" data-theme={appearance.theme} data-density={appearance.mode}>
       <header className="topbar">
         <button className="brand" onClick={() => {setTab("home");setActiveId(null);}} aria-label="العودة للرئيسية">
           <span className="brand-mark"><span>S</span><i /></span>
@@ -212,12 +210,12 @@ export default function Home() {
                   <span className="eyebrow">مسارك يبدأ من {path.level}</span>
                   <h1>الإنجليزي بيتحسن<br/><em>خطوة صغيرة كل يوم.</em></h1>
                   <p>دروس قصيرة، تدريب واضح، ومراجعة ترجعلك الكلمات في وقتها.</p>
-                  <div className="hero-actions"><button className="primary-button" onClick={()=>openLesson(nextUnit)}>كمّل درس النهارده <ArrowLeft size={18}/></button><button className="outline-button" onClick={()=>{setPlacementOpen(true);setPlacementResult(null);}}>اختبار تحديد المستوى <CircleHelp size={17}/></button></div>
+                  <div className="hero-actions"><button className="primary-button" onClick={()=>path?.includesEnglish ? openLesson(nextUnit) : setTab("explore")}>كمّل درس النهارده <ArrowLeft size={18}/></button><button className="outline-button" onClick={()=>{setPlacementOpen(true);setPlacementResult(null);}}>اختبار تحديد المستوى <CircleHelp size={17}/></button></div>
                   {placementResult && <div className="recommendation"><CheckCircle2 size={16}/> اقتراح البداية: <b>{placementResult}</b> — تقدر تختار أي مستوى من الخريطة.</div>}
                 </div>
                 <div className="hero-art-wrap"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><img className="hero-art" src="/manus-storage/public/async-images/WoomCC1speeGR1npKmCPCe/image-1.webp" alt="دفتر وسماعات وبطاقات لتعلم الإنجليزية"/><div className="hero-sticker"><Sparkles size={15}/> learn a little</div></div>
               </section>
-              {path && pathNextUnit && <YourPathCard profile={profile} path={path} nextUnitTitle={pathNextUnit.title} onStart={() => openLesson(pathNextUnit)} onEdit={() => setEditingPath(true)} />}
+              {path && <YourPathCard profile={profile} path={path} nextUnitTitle={path.includesEnglish && pathNextUnit ? pathNextUnit.title : path.topics[0]?.title ?? path.steps[0]?.title ?? ""} onStart={() => { if (path.includesEnglish && pathNextUnit) openLesson(pathNextUnit); else setTab("explore"); }} onEdit={() => setEditingPath(true)} />}
               <section className="stats-grid">
                 <StatCard icon={<Flame/>} label="سلسلة الأيام" value={`${saved.streak} يوم`} note={saved.streak ? "استمر على راحتك" : "ابدأ أول يوم"} tone="coral"/>
                 <StatCard icon={<Sparkles/>} label="النقاط" value={`${saved.xp} XP`} note="من الدروس والإجابات" tone="gold"/>
@@ -259,21 +257,16 @@ function AppearancePanel({appearance,onChange,onClose}:{appearance:AppearanceSet
     {id:"sage",name:"نعناعي",color:"#2d7959"}, {id:"ocean",name:"بحري",color:"#367b96"},
     {id:"lavender",name:"لافندر",color:"#7765a8"}, {id:"sunrise",name:"دافئ",color:"#b56e48"},
   ];
-  const modes: {id:DensityMode;name:string;detail:string}[] = [
-    {id:"compact",name:"Compact",detail:"مساحات أقل ومحتوى أكثر"},
-    {id:"comfort",name:"Comfort",detail:"المريح للقراءة — الوضع الافتراضي"},
-    {id:"manual",name:"Manual",detail:"اضبط العرض والمسافات وحجم النص"},
+  const modes: {id:FocusMode;name:string;detail:string}[] = [
+    {id:"focus",name:"تركيز",detail:"الدرس بس: من غير إحصاءات ولا مؤقت ولا إعلانات"},
+    {id:"balanced",name:"متوازن",detail:"المسار والإحصاءات والجلسة في شاشة واحدة"},
+    {id:"full",name:"كامل",detail:"مساحة أوسع وكل الأقسام مفتوحة"},
   ];
   return <div className="appearance-backdrop" onClick={onClose}><section className="appearance-panel" role="dialog" aria-modal="true" aria-labelledby="appearance-title" onClick={event=>event.stopPropagation()}>
-    <div className="appearance-heading"><div><span className="eyebrow">تخصيص الواجهة</span><h2 id="appearance-title">اختاري الشكل اللي يريحك</h2></div><button className="icon-button" onClick={onClose} aria-label="إغلاق الإعدادات"><X size={18}/></button></div>
+    <div className="appearance-heading"><div><span className="eyebrow">تخصيص الواجهة</span><h2 id="appearance-title">الشكل اللي يريحك</h2></div><button className="icon-button" onClick={onClose} aria-label="إغلاق الإعدادات"><X size={18}/></button></div>
     <div className="appearance-group"><b>ألوان الواجهة</b><div className="theme-choices">{themes.map(theme=><button key={theme.id} className={`theme-choice ${appearance.theme===theme.id?"selected":""}`} onClick={()=>onChange({theme:theme.id})} aria-pressed={appearance.theme===theme.id}><i style={{"--theme-swatch":theme.color} as React.CSSProperties}/>{theme.name}</button>)}</div></div>
-    <div className="appearance-group"><b>مساحة العرض</b><div className="density-choices">{modes.map(mode=><button key={mode.id} className={`density-choice ${appearance.density===mode.id?"selected":""}`} onClick={()=>onChange({density:mode.id})} aria-pressed={appearance.density===mode.id}><strong>{mode.name}</strong><small>{mode.detail}</small></button>)}</div></div>
-    {appearance.density==="manual"&&<div className="manual-controls">
-      <label>حجم النص <span>{Math.round(appearance.textScale*100)}%</span><input type="range" min="0.9" max="1.25" step="0.05" value={appearance.textScale} onChange={event=>onChange({textScale:Number(event.target.value)})}/></label>
-      <label>عرض المحتوى <span>{appearance.contentWidth}px</span><input type="range" min="820" max="1360" step="40" value={appearance.contentWidth} onChange={event=>onChange({contentWidth:Number(event.target.value)})}/></label>
-      <label>المسافات <span>{Math.round(appearance.spacing*100)}%</span><input type="range" min="0.75" max="1.35" step="0.1" value={appearance.spacing} onChange={event=>onChange({spacing:Number(event.target.value)})}/></label>
-    </div>}
-    <p className="appearance-note">اختيارات الشكل محفوظة على هذا الجهاز، ومش هتمسح تقدمك الدراسي.</p>
+    <div className="appearance-group"><b>وضع التركيز</b><div className="density-choices">{modes.map(mode=><button key={mode.id} className={`density-choice ${appearance.mode===mode.id?"selected":""}`} onClick={()=>onChange({mode:mode.id})} aria-pressed={appearance.mode===mode.id}><strong>{mode.name}</strong><small>{mode.detail}</small></button>)}</div></div>
+    <p className="appearance-note">كل وضع بيعيد ترتيب الصفحة على مزاجك. الاختيار محفوظ على هذا الجهاز، ومش هتمسح تقدمك الدراسي.</p>
     <button className="primary-button appearance-done" onClick={onClose}>تمام</button>
   </section></div>;
 }

@@ -18,19 +18,24 @@
 .app-shell[data-theme] .nav-link.active,.app-shell[data-theme] .mobile-link.active,.app-shell[data-theme] .eyebrow,.app-shell[data-theme] .text-button{color:var(--theme-accent)}
 .app-shell[data-theme] .nav-link.active,.app-shell[data-theme] .theme-choice.selected,.app-shell[data-theme] .density-choice.selected{background:var(--theme-soft)}
 .app-shell[data-theme] .page-wrap{max-width:var(--layout-width,1160px)}
-.app-shell[data-density="compact"] .page-wrap{padding-top:16px;padding-bottom:22px}
-.app-shell[data-density="compact"] .hero-panel{min-height:270px;padding:26px 30px}
-.app-shell[data-density="compact"] .stats-grid,.app-shell[data-density="compact"] .dashboard-grid,.app-shell[data-density="compact"] .unit-grid,.app-shell[data-density="compact"] .resource-grid{gap:8px}
-.app-shell[data-density="compact"] .stat-card{min-height:103px;padding:12px}
-.app-shell[data-density="compact"] .journey-card,.app-shell[data-density="compact"] .timer-card,.app-shell[data-density="compact"] .lesson-block,.app-shell[data-density="compact"] .level-section,.app-shell[data-density="compact"] .book-card,.app-shell[data-density="compact"] .routine-card{padding:14px}
-.app-shell[data-density="compact"] .card{border-radius:15px}
-.app-shell[data-density="comfort"] .page-wrap{padding-top:34px;padding-bottom:42px}
-.app-shell[data-density="comfort"] .hero-panel{min-height:340px;padding:42px 46px}
-.app-shell[data-density="comfort"] .card{border-radius:22px}
-.app-shell[data-density="manual"] .stats-grid{gap:calc(13px * var(--manual-space,1))}
-.app-shell[data-density="manual"] .dashboard-grid,.app-shell[data-density="manual"] .lesson-columns{gap:calc(16px * var(--manual-space,1))}
-.app-shell[data-density="manual"] .unit-grid,.app-shell[data-density="manual"] .resource-grid,.app-shell[data-density="manual"] .lesson-main{gap:calc(9px * var(--manual-space,1))}
-.app-shell[data-density="manual"] .page-title p,.app-shell[data-density="manual"] .hero-copy>p,.app-shell[data-density="manual"] .daily-copy p,.app-shell[data-density="manual"] .lesson-block>p,.app-shell[data-density="manual"] .resource-row small,.app-shell[data-density="manual"] .card p{font-size:calc(12px * var(--manual-text,1))}
+/* Three concentration modes: each one rearranges the page, not just its spacing. */
+.app-shell[data-density="focus"]{--layout-width:860px}
+.app-shell[data-density="focus"] .page-wrap{padding-top:20px;padding-bottom:28px}
+.app-shell[data-density="focus"] .hero-panel{min-height:260px;padding:30px 34px}
+.app-shell[data-density="focus"] .stats-grid,.app-shell[data-density="focus"] .timer-card,.app-shell[data-density="focus"] .daily-card,.app-shell[data-density="focus"] .ad-slot{display:none}
+.app-shell[data-density="focus"] .dashboard-grid{grid-template-columns:1fr}
+.app-shell[data-density="focus"] .card{border-radius:18px}
+.app-shell[data-density="balanced"]{--layout-width:1160px}
+.app-shell[data-density="balanced"] .page-wrap{padding-top:34px;padding-bottom:42px}
+.app-shell[data-density="balanced"] .hero-panel{min-height:340px;padding:42px 46px}
+.app-shell[data-density="balanced"] .card{border-radius:22px}
+.app-shell[data-density="full"]{--layout-width:1360px}
+.app-shell[data-density="full"] .page-wrap{padding-top:22px;padding-bottom:28px}
+.app-shell[data-density="full"] .hero-panel{min-height:280px;padding:30px 34px}
+.app-shell[data-density="full"] .stats-grid{gap:9px}
+.app-shell[data-density="full"] .dashboard-grid{gap:12px}
+.app-shell[data-density="full"] .unit-grid,.app-shell[data-density="full"] .resource-grid{gap:8px}
+.app-shell[data-density="full"] .card{border-radius:18px}
 .settings-toggle{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid var(--theme-line);border-radius:11px;background:var(--theme-panel);color:var(--theme-accent);font-size:11px;font-weight:700;white-space:nowrap}
 .settings-toggle:hover{background:var(--theme-soft)}
 .appearance-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(24,38,30,.42);backdrop-filter:blur(4px)}
@@ -41,4 +46,4 @@
 .density-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.density-choice{min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:10px;border:1px solid var(--theme-line);border-radius:11px;background:var(--theme-panel);text-align:right}.density-choice strong{font:700 11px 'DM Sans',sans-serif}.density-choice small{font-size:9px;color:var(--muted);line-height:1.5}
 .manual-controls{display:grid;gap:12px;margin-top:16px;padding:14px;border-radius:14px;background:var(--theme-soft)}.manual-controls label{display:grid;grid-template-columns:1fr auto;gap:6px;color:var(--theme-ink);font-size:11px}.manual-controls label span{color:var(--theme-accent);font:700 10px 'DM Sans',sans-serif;direction:ltr}.manual-controls input{grid-column:1/-1;width:100%;accent-color:var(--theme-accent)}
 .appearance-note{margin:14px 0;color:var(--muted);font-size:10px;line-height:1.7}.appearance-done{width:100%;min-height:42px}
-@media(max-width:680px){.settings-toggle{width:36px;padding:0}.settings-toggle span{display:none}.app-shell[data-density="comfort"] .hero-panel{min-height:0;padding:28px 21px 0}.app-shell[data-density="compact"] .hero-panel{min-height:0;padding:23px 21px 0}.app-shell[data-density="comfort"] .page-wrap{padding-top:16px;padding-bottom:26px}.appearance-backdrop{align-items:flex-end;padding:0}.appearance-panel{width:100%;max-height:88vh;padding:19px 17px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}.appearance-heading h2{font-size:17px}.density-choice{padding:8px 6px}.density-choice small{font-size:8px}}
+@media(max-width:680px){.settings-toggle{width:36px;padding:0}.settings-toggle span{display:none}.app-shell[data-density="balanced"] .hero-panel,.app-shell[data-density="full"] .hero-panel{min-height:0;padding:28px 21px 0}.app-shell[data-density="focus"] .hero-panel{min-height:0;padding:23px 21px 0}.app-shell[data-density="balanced"] .page-wrap,.app-shell[data-density="full"] .page-wrap{padding-top:16px;padding-bottom:26px}.appearance-backdrop{align-items:flex-end;padding:0}.appearance-panel{width:100%;max-height:88vh;padding:19px 17px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}.appearance-heading h2{font-size:17px}.density-choice{padding:8px 6px}.density-choice small{font-size:8px}}
